@@ -159,9 +159,6 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GCONINJE})
         utypes = identity_unit_vector(defaults)
         utypes[4] = rec[2] == "GAS" ? :gas_rate_surface : :liquid_rate_surface
         utypes[5] = :liquid_rate_reservoir
-        if rec[10] == "RATE"
-            utypes[9] = utypes[4]
-        end
         utypes[13] = :gas_rate_surface
         swap_unit_system_axes!(rec, units, utypes)
     end

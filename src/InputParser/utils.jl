@@ -696,6 +696,12 @@ function replace_quotes(str::String)
         for i in eachindex(v)
             v_i = v[i]
             if v_i == '\''
+                # Preserve a quoted blank as one field instead of dropping it
+                # and shifting each following column to the left.
+                if (i > firstindex(v) && v[i-1] == '\'') ||
+                        (i < lastindex(v) && v[i+1] == '\'')
+                    push!(new_char, v_i)
+                end
                 in_quote = !in_quote
             elseif in_quote && v_i == ' '
                 # TODO: Is this a safe replacement?

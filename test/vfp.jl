@@ -28,6 +28,18 @@ VFPPROD
 10 /
 1 2 1 1 2300 2400 /
 1 1 1 1 2100 2200 /
+VFPPROD
+3 1200 OIL WCT GLR THP '   ' FIELD BHP /
+100 /
+1500 /
+0 /
+0 /
+0 /
+1 1 1 1 2100 /
+SOLUTION
+PDVD
+1200 2010
+1300 2020 /
 SCHEDULE
 WELSPECS
 P G 1 1 1000 OIL /
@@ -66,6 +78,8 @@ END
     @test production.alq_scale ≈ gas/liquid
     @test size(production.values) == (2, 1, 2, 1, 1)
     @test production.values[:, 1, 2, 1, 1] ≈ psi.*[2300, 2400]
+    @test data["PROPS"]["VFPPROD"][3].alq_type == Symbol("")
+    @test only(data["SOLUTION"]["PDVD"]) ≈ [1200*0.3048 2010psi; 1300*0.3048 2020psi]
     steps = data["SCHEDULE"]["STEPS"]
     @test only(steps[1]["WCONPROD"])[10] ≈ 1500psi
     @test only(steps[1]["WVFPDP"])[2:3] ≈ [-50psi, 0.75]

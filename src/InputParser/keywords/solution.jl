@@ -133,15 +133,17 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:RSVD})
     data["RSVD"] = out
 end
 
-function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:PBVD})
+function parse_keyword!(data, outer_data, units, cfg, f, v::Union{Val{:PBVD}, Val{:PDVD}, Val{:RVVD}})
+    keyword = unpack_val(v)
+    quantity = keyword == :RVVD ? :u_rv : :pressure
     n = number_of_tables(outer_data, :eqlnum)
     out = []
     for i = 1:n
         rs = parse_deck_matrix(f)
-        swap_unit_system_axes!(rs, units, (:length, :pressure))
+        swap_unit_system_axes!(rs, units, (:length, quantity))
         push!(out, rs)
     end
-    data["PBVD"] = out
+    data[String(keyword)] = out
 end
 
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:ZMFVD})

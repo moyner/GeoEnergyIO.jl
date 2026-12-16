@@ -30,6 +30,9 @@ G ORAT 50 /
 GEFAC
 G 0.5 NO /
 /
+CSKIN
+'P*' 4* 5 /
+/
 GUIDERAT
 2 OIL 1 1 1 1 1 1 /
 GCONPROD
@@ -64,6 +67,8 @@ END
             @test first(steps[2]["GCONPROD"])[3] ≈ 50liquid/86400
             @test last(steps[2]["GCONPROD"])[11] == "NONE"
             @test only(steps[2]["GEFAC"]) == ["G", 0.5, "NO"]
+            @test Set(first.(steps[2]["CSKIN"])) == Set(["P1", "P2"])
+            @test all(rec -> rec[2:6] == [0, 0, 0, 0, 5.0], steps[2]["CSKIN"])
             @test steps[2]["GUIDERAT"][1:2] == [2*86400.0, "OIL"]
         end
     end

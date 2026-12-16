@@ -351,6 +351,12 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WPIMULT})
     push_and_create!(data, "WPIMULT", parsed)
 end
 
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:CSKIN})
+    defaults = Any["Default", 0, 0, 0, 0, 0.0]
+    records = parse_defaulted_group_well(f, defaults, get_wells(outer_data), 1)
+    push_and_create!(data, "CSKIN", records)
+end
+
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:FBHPDEF})
     rec = read_record(f)
     input_system = DeckUnitSystem(current_unit_system(outer_data))

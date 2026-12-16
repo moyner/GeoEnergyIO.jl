@@ -52,3 +52,31 @@ import GeoEnergyIO.InputParser as IP
     end
     @test !any(x -> x[1] in (:FLUXNUM,:FILLEPS,:MULTSAVE), IP.KEYWORD_SKIP_LIST)
 end
+
+@testset "Boxed directional transmissibility multipliers" begin
+    mktempdir() do dir
+        path = joinpath(dir, "MULTIPLIERS.DATA")
+        write(path, """
+RUNSPEC
+METRIC
+DIMENS
+3 2 1 /
+GRID
+EQUALS
+ 'MULTY' 0.01 1 3 1 1 1 1 /
+ 'MULTZ-' 0.5 2 2 2 2 1 1 /
+ 'TRANX' 10 1 1 1 1 1 1 /
+/
+MULTIPLY
+ 'MULTX' 0.25 2 3 2 2 1 1 /
+ 'MULTY' 0.5 1 1 1 2 1 1 /
+/
+""")
+        grid = parse_data_file(path; silent = true)["GRID"]
+        @test grid["MULTY"][:, :, 1] == [0.005 0.5; 0.01 1.0; 0.01 1.0]
+        @test grid["MULTX"][:, :, 1] == [1.0 1.0; 1.0 0.25; 1.0 0.25]
+        @test grid["MULTZ-"][:, :, 1] == [1.0 1.0; 1.0 0.5; 1.0 1.0]
+        @test count(isfinite, grid["TRANX"]) == 1
+        @test grid["TRANX"][1, 1, 1] > 0
+    end
+end

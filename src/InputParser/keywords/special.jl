@@ -181,14 +181,9 @@ function handle_multxyz_as_operate!(outer_data, target, IJK, val)
     # TRANX/TRANY/TRANZ arrays and this special case operation can be
     # reformulated as MULTX/MULTY/MULTZ.
     # TODO: Make a bit more general.
-    grid = outer_data["GRID"]
     dir = target[end]
-    alternative_key = "MULT$dir"
-    if !haskey(grid, alternative_key)
-        grid[alternative_key] = ones(Float64, grid["cartDims"]...)
-    end
     I, J, K = IJK
-    vals = grid[alternative_key]
+    vals = get_operation_section(outer_data, "MULT$dir")
     for i in I
         for j in J
             for k in K
@@ -262,14 +257,17 @@ function get_operation_section(outer_data, kw)
             return data[kw]
         end
     end
-    if kw in ("TRANX", "TRANY", "TRANZ")
-        # These can safely be initialized as NaN arrays.
-        data = outer_data["GRID"]
-        dims = data["cartDims"]
-        data[kw] = fill(NaN, dims)
-        return data[kw]
+    default = if kw in ("TRANX", "TRANY", "TRANZ")
+        # NaN means the simulator should compute the transmissibility.
+        NaN
+    elseif Val(Symbol(kw)) isa MULTXYZ_TYPE
+        # Untouched connections retain their computed transmissibility.
+        1.0
+    else
+        return missing
     end
-    return missing
+    grid = outer_data["GRID"]
+    return grid[kw] = fill(default, grid["cartDims"])
 end
 
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:MULTIPLY})

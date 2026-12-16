@@ -27,6 +27,14 @@ TSTEP
 GCONPROD
 G ORAT 50 /
 /
+GEFAC
+G 0.5 NO /
+/
+GUIDERAT
+2 OIL 1 1 1 1 1 1 /
+GCONPROD
+G ORAT 50 10 2* RATE 3* NONE /
+/
 TSTEP
 1 /
 END
@@ -39,6 +47,7 @@ END
             @test length(rec) == 21
             @test rec[3:6] ≈ [100liquid, 200liquid, 300gas, 400liquid]./86400
             @test rec[7:8] == ["RATE", "YES"]
+            @test rec[11:13] == ["", "", ""]
             @test isnan(rec[9])
             @test isinf(rec[14])
             inj = steps[1]["GCONINJE"]
@@ -52,7 +61,10 @@ END
             @test all(rec -> rec[2:5] == ["NO", -1.0, "", 1.0], guide[1:2])
             @test guide[3][3] ≈ 10liquid/86400
             @test guide[3][5] == 0.5
-            @test only(steps[2]["GCONPROD"])[3] ≈ 50liquid/86400
+            @test first(steps[2]["GCONPROD"])[3] ≈ 50liquid/86400
+            @test last(steps[2]["GCONPROD"])[11] == "NONE"
+            @test only(steps[2]["GEFAC"]) == ["G", 0.5, "NO"]
+            @test steps[2]["GUIDERAT"][1:2] == [2*86400.0, "OIL"]
         end
     end
 end

@@ -132,6 +132,7 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WCONPROD})
     utypes[7] = :liquid_rate_surface
     utypes[8] = :liquid_rate_reservoir
     utypes[9] = :pressure
+    utypes[10] = :pressure
     for wp in wconprod
         swap_unit_system_axes!(wp, units, utypes)
     end
@@ -140,7 +141,7 @@ end
 
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GCONPROD})
     defaults = Any["Default", "NONE", Inf, Inf, Inf, Inf, "NONE", "YES",
-        NaN, "", "NONE", "NONE", "NONE", Inf, NaN, NaN, NaN, NaN, NaN, NaN, "NONE"]
+        NaN, "", "", "", "", Inf, NaN, NaN, NaN, NaN, NaN, NaN, "NONE"]
     records = parse_defaulted_group(f, defaults; allow_wildcard = [false; fill(true, length(defaults) - 1)])
     utypes = identity_unit_vector(defaults)
     utypes[3:6] = [:liquid_rate_surface, :liquid_rate_surface, :gas_rate_surface, :liquid_rate_surface]
@@ -179,6 +180,27 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WGRUPCON})
         end
     end
     push_and_create!(data, "WGRUPCON", records)
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GEFAC})
+    records = parse_defaulted_group(f, Any["Default", 1.0, "YES"];
+        allow_wildcard = [false, true, true])
+    push_and_create!(data, "GEFAC", records)
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GUIDERAT})
+    defaults = Any[0.0, "NONE", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "YES", 1.0, "NO", 1e-6]
+    record = parse_defaulted_line(read_record(f), defaults)
+    record[1] = swap_unit_system(record[1], units, :time)
+    data["GUIDERAT"] = record
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WVFPDP})
+    records = parse_defaulted_group_well(f, Any["Default", 0.0, 1.0], get_wells(outer_data), 1)
+    for rec in records
+        rec[2] = swap_unit_system(rec[2], units, :pressure)
+    end
+    push_and_create!(data, "WVFPDP", records)
 end
 
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WCONHIST})
@@ -632,19 +654,4 @@ end
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GTMULT})
     skip_record(f)
     parser_message(cfg, outer_data, "ACTIONX", PARSER_MISSING_SUPPORT)
-end
-
-function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:VFPINJ})
-    record_start = read_record(f)
-    record_flow = read_record(f)
-    record_thp = parse_deck_vector(f)
-    # This determines how many lines to read for the remaining records.
-    n_lines = length(record_thp)
-    for i in 1:n_lines
-        rec = read_record(f)
-        if length(rec) == 0
-            break
-        end
-    end
-    parser_message(cfg, outer_data, "VFPINJ", PARSER_MISSING_SUPPORT)
 end

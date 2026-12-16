@@ -17,6 +17,8 @@ G LRAT 100 200 300 400 RATE 9* /
 GCONINJE
 G GAS RATE 100 200 0.5 0.8 /
 G WATER RATE 200 /
+G GAS FLD 4* YES 123 RATE /
+G WATER FLD 4* YES 456 RATE /
 /
 WGRUPCON
 'P*' NO /
@@ -59,6 +61,8 @@ END
             @test isinf(inj[2][5])
             @test isnan(inj[2][6])
             @test inj[2][8:10] == ["YES", 0.0, ""]
+            @test inj[3][9] ≈ 123gas/86400
+            @test inj[4][9] ≈ 456liquid/86400
             guide = steps[1]["WGRUPCON"]
             @test Set(first.(guide[1:2])) == Set(["P1", "P2"])
             @test all(rec -> rec[2:5] == ["NO", -1.0, "", 1.0], guide[1:2])

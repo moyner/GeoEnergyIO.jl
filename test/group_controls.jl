@@ -14,6 +14,13 @@ P2 G 2 1 1000 OIL /
 GCONPROD
 G LRAT 100 200 300 400 RATE 9* /
 /
+GECON
+G 100 200 0.75 50 0.002 WELL NO 3 /
+FIELD 4* 1.0E-6 WELL /
+/
+GECON
+SUB 1* 200000 /
+/
 GCONINJE
 G GAS RATE 100 200 0.5 0.8 /
 G WATER RATE 200 /
@@ -67,6 +74,13 @@ END
             @test rec[11:13] == ["", "", ""]
             @test isnan(rec[9])
             @test isinf(rec[14])
+            economic = steps[1]["GECON"]
+            @test length(economic) == 3
+            @test economic[1][2:6] ≈ [100liquid/86400, 200gas/86400, 0.75, 50gas/liquid, 0.002liquid/gas]
+            @test economic[1][7:9] == ["WELL", "NO", 3]
+            @test economic[2][2:6] ≈ [0, 0, 0, 0, 1e-6*liquid/gas]
+            @test economic[3][2:6] ≈ [0, 200000gas/86400, 0, 0, 0]
+            @test economic[3][7:9] == ["NONE", "NO", 0]
             inj = steps[1]["GCONINJE"]
             @test inj[1][4:7] ≈ [100gas/86400, 200liquid/86400, 0.5, 0.8]
             @test inj[2][4] ≈ 200liquid/86400

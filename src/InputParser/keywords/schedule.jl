@@ -139,6 +139,17 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WCONPROD})
     push_and_create!(data, "WCONPROD", wconprod)
 end
 
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GECON})
+    defaults = Any["Default", 0.0, 0.0, 0.0, 0.0, 0.0, "NONE", "NO", 0]
+    records = parse_defaulted_group(f, defaults; allow_wildcard = [false; fill(true, 8)])
+    # Surface gas/liquid and liquid/gas ratios have reciprocal FIELD units.
+    utypes = [:id, :liquid_rate_surface, :gas_rate_surface, :id, :u_rs, :u_rv, :id, :id, :id]
+    for rec in records
+        swap_unit_system_axes!(rec, units, utypes)
+    end
+    push_and_create!(data, "GECON", records)
+end
+
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GCONPROD})
     defaults = Any["Default", "NONE", Inf, Inf, Inf, Inf, "NONE", "YES",
         NaN, "", "", "", "", Inf, NaN, NaN, NaN, NaN, NaN, NaN, "NONE"]

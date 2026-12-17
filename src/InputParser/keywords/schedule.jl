@@ -460,6 +460,25 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:DATES})
     data["DATES"] = out
 end
 
+function parse_keyword!(data, outer_data, units, cfg, f, ::Union{Val{:NEXT}, Val{:NEXTSTEP}})
+    record = parse_defaulted_line(read_record(f), Any[NaN, "NO"])
+    record[1] = swap_unit_system(record[1], units, :time)
+    data["NEXTSTEP"] = record
+    parser_message(cfg, outer_data, "NEXTSTEP", PARSER_JUTULDARCY_MISSING_SUPPORT)
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WELPI})
+    wells = get_wells(outer_data)
+    records = parse_defaulted_group_well(f, Any["", NaN], wells)
+    for record in records
+        phase = wells[record[1]].preferred_phase
+        rate = phase == "GAS" ? :gas_rate_surface : :liquid_rate_surface
+        record[2] = swap_unit_system(record[2], units, rate)/swap_unit_system(1.0, units, :pressure)
+    end
+    push_and_create!(data, "WELPI", records)
+    parser_message(cfg, outer_data, "WELPI", PARSER_JUTULDARCY_MISSING_SUPPORT)
+end
+
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:TSTEP})
     dt = parse_deck_vector(f)
     swap_unit_system!(dt, units, :time)
@@ -682,17 +701,9 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:COMPSEGS})
     data["COMPSEGS"][wname] = segments
 end
 
-function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:UDQ})
-    skip_record(f)
-    parser_message(cfg, outer_data, "UDQ", PARSER_MISSING_SUPPORT)
-end
-
-function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:ACTIONX})
-    skip_record(f)
-    parser_message(cfg, outer_data, "ACTIONX", PARSER_MISSING_SUPPORT)
-end
+include("actionx.jl")
 
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GTMULT})
     skip_record(f)
-    parser_message(cfg, outer_data, "ACTIONX", PARSER_MISSING_SUPPORT)
+    parser_message(cfg, outer_data, "GTMULT", PARSER_MISSING_SUPPORT)
 end

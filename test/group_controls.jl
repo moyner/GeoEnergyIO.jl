@@ -107,3 +107,58 @@ END
         end
     end
 end
+
+@testset "ACTIONX blocks stay conditional" begin
+    mktempdir() do dir
+        path = joinpath(dir, "ACTION.DATA")
+        function parse_block(block)
+            write(path, """
+            RUNSPEC
+            FIELD
+            SCHEDULE
+            WELSPECS
+            P1 G 1 1 1000 OIL /
+            /
+            $block
+            TSTEP
+            1 /
+            END
+            """)
+            return first(parse_data_file(path; silent = true)["SCHEDULE"]["STEPS"])
+        end
+        step = parse_block("""
+        UDQ
+        ASSIGN FU_MAX 500 /
+        /
+        ACTIONX
+        'REDUCE' 3 0.25 /
+        WOPR 'P*' > FU_MAX AND /
+        YEAR >= 2020 /
+        /
+        WELTARG
+        '?' ORAT 125 / -- keep conditional
+        /
+        ENDACTIO
+        ACTIONX
+        CLOSE /
+        DAY = 1 /
+        /
+        WELOPEN
+        P1 SHUT /
+        /
+        ENDACTIO
+        """)
+        @test !haskey(step, "WELOPEN") && !haskey(step, "WELTARG")
+        @test step["UDQ"] == ["ASSIGN FU_MAX 500"]
+        a, b = step["ACTIONX"]
+        @test (a.name, a.count, a.wait) == ("REDUCE", 3, 21600.0)
+        @test (b.count, b.wait) == (1, 0.0)
+        @test a.conditions == ["WOPR 'P*' > FU_MAX AND", "YEAR >= 2020"]
+        @test a.body == ["WELTARG", "'?' ORAT 125 /", "/"]
+        @test_throws ArgumentError parse_block("ACTIONX\n A /\n DAY > 1 /\n/\nWELOPEN\nP1 SHUT /\n/")
+        @test_throws ArgumentError parse_block("ENDACTIO")
+        extra = parse_block("WELPI\nP1 2 /\n/\nNEXT\n0.5 /")
+        @test extra["NEXTSTEP"] == [43200.0, "NO"]
+        @test only(extra["WELPI"])[2] ≈ 2*0.158987294928/86400/6894.757293168 rtol = 1e-5
+    end
+end

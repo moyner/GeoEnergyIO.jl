@@ -290,6 +290,10 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:UDADIMS})
     data["UDADIMS"] = parse_defaulted_line(rec, tdims)
 end
 
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:UDQPARAM})
+    data["UDQPARAM"] = parse_defaulted_line(read_record(f), Any[1, 1e20, 0.0, 1e-4])
+end
+
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:UDQDIMS})
     rec = read_record(f)
     tdims = [16, 16, 0, 0, 0, 0, 0, 0, 0, 0, "N"]

@@ -29,8 +29,20 @@ TSTEP
 GCONPROD
 G ORAT 50 /
 /
+WELTARG
+P1 RESV 125 /
+P1 VFP 3 /
+P1 LIFT 350 /
+/
 GEFAC
 G 0.5 NO /
+/
+GCONSALE
+G 300 400 100 RATE /
+/
+GCONSUMP
+G 20 10 /
+F -0.15 /
 /
 CSKIN
 'P*' 4* 5 /
@@ -71,6 +83,10 @@ END
             @test first(steps[2]["GCONPROD"])[3] ≈ 50liquid/86400
             @test last(steps[2]["GCONPROD"])[11] == "NONE"
             @test only(steps[2]["GEFAC"]) == ["G", 0.5, "NO"]
+            @test last.(steps[2]["WELTARG"]) ≈ [125liquid/86400, 3, 350]
+            @test only(steps[2]["GCONSALE"])[2:4] ≈ [300, 400, 100].*gas./86400
+            @test steps[2]["GCONSUMP"][1][2:3] ≈ [20, 10].*gas./86400
+            @test steps[2]["GCONSUMP"][2][2] == -0.15
             @test Set(first.(steps[2]["CSKIN"])) == Set(["P1", "P2"])
             @test all(rec -> rec[2:6] == [0, 0, 0, 0, 5.0], steps[2]["CSKIN"])
             @test steps[2]["GUIDERAT"][1:2] == [2*86400.0, "OIL"]

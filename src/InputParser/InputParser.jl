@@ -62,7 +62,6 @@ module InputParser
                 :WTEST,
                 :WECON,
                 :WSEGVALVS,
-                :GCONSUMP,
                 :PSPLITX,
                 :PSPLITY,
                 :PSPLITZ,

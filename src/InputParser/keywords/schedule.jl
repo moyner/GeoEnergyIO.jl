@@ -165,6 +165,28 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GCONINJE})
     push_and_create!(data, "GCONINJE", records)
 end
 
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GCONSALE})
+    records = parse_defaulted_group(f, Any["Default", NaN, Inf, 0.0, "NONE"])
+    for rec in records
+        for i in 2:4
+            rec[i] = swap_unit_system(rec[i], units, :gas_rate_surface)
+        end
+    end
+    push_and_create!(data, "GCONSALE", records)
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:GCONSUMP})
+    records = parse_defaulted_group(f, Any["Default", 0.0, 0.0, ""])
+    for rec in records
+        # A negative fuel setting denotes a fraction of production.
+        if rec[2] >= 0
+            rec[2] = swap_unit_system(rec[2], units, :gas_rate_surface)
+        end
+        rec[3] = swap_unit_system(rec[3], units, :gas_rate_surface)
+    end
+    push_and_create!(data, "GCONSUMP", records)
+end
+
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:WGRUPCON})
     # Guide-rate units depend on the selected phase; the scaling factor is dimensionless.
     records = parse_defaulted_group_well(f, Any["Default", "YES", -1.0, "", 1.0], get_wells(outer_data))
@@ -309,6 +331,12 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Union{Val{:WELLTARG},
             u = :liquid_rate_surface
         elseif cname == "GRAT"
             u = :gas_rate_surface
+        elseif cname == "RESV"
+            u = :liquid_rate_reservoir
+        elseif cname in ("VFP", "LIFT")
+            # Keep the lift setting in deck units until the selected VFP
+            # table defines its dimension, just as for WCONPROD item 12.
+            u = :id
         elseif cname == "BHP" || cname == "THP"
             u = :pressure
         end
@@ -317,6 +345,7 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Union{Val{:WELLTARG},
         else
             val = swap_unit_system(val, units, u)
         end
+        kline[2] = cname
         kline[3] = val
     end
     push_and_create!(data, "WELTARG", out)

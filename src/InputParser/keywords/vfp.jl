@@ -89,3 +89,31 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:VFPPROD})
     tables[id] = (; datum_depth, rate_type, wfr_type, gfr_type, alq_type, alq_scale,
         flow, thp, wfr, gfr, alq, values)
 end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:NETWORK})
+    dims = parse_defaulted_line(read_record(f), [0, 0, 20])
+    all(>(0), dims) || throw(ArgumentError("NETWORK dimensions must be positive."))
+    data["NETWORK"] = dims
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:BRANPROP})
+    records = parse_defaulted_group(f, Any["", "", 0, 0.0, "NONE"])
+    for r in records
+        !isempty(r[1]) && !isempty(r[2]) && r[1] != r[2] ||
+            throw(ArgumentError("BRANPROP requires distinct upstream and downstream nodes."))
+        # The branch lift unit depends on the referenced VFPPROD table.
+        isfinite(r[4]) || throw(ArgumentError("Non-finite BRANPROP lift setting."))
+    end
+    push_and_create!(data, "BRANPROP", records)
+end
+
+function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:NODEPROP})
+    records = parse_defaulted_group(f, Any["", NaN, "NO", "NO", "", "", ""])
+    for r in records
+        isempty(r[1]) && throw(ArgumentError("Missing NODEPROP node name."))
+        if !isnan(r[2])
+            r[2] = swap_unit_system(r[2], units, :pressure)
+        end
+    end
+    push_and_create!(data, "NODEPROP", records)
+end

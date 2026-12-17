@@ -12,6 +12,8 @@ using GeoEnergyIO, Test
     deck = """
 RUNSPEC
 FIELD
+NETWORK
+3 2 /
 PROPS
 VFPINJ
 2 1000 GAS /
@@ -41,6 +43,15 @@ PDVD
 1200 2010
 1300 2020 /
 SCHEDULE
+BRANPROP
+G MID 2 15 /
+MID TOP 9999 /
+/
+NODEPROP
+G 1* /
+MID 1* NO NO /
+TOP 1000 /
+/
 WELSPECS
 P G 1 1 1000 OIL /
 /
@@ -63,6 +74,13 @@ END
     psi = GeoEnergyIO.convert_between_unit_systems(1.0, :pressure; from = :field)
     gas = 1000*0.3048^3
     liquid = 0.158987294928
+    @test data["RUNSPEC"]["NETWORK"] == [3, 2, 20]
+    step = first(data["SCHEDULE"]["STEPS"])
+    @test step["BRANPROP"][1] == Any["G", "MID", 2, 15.0, "NONE"]
+    @test step["BRANPROP"][2][4] == 0.0
+    @test isnan(step["NODEPROP"][1][2])
+    @test step["NODEPROP"][3][2] ≈ 1000*6894.757 rtol = 1e-6
+    @test_throws ArgumentError parse_vfp_deck(replace(deck, "G MID 2" => "G G 2"))
     injection = data["PROPS"]["VFPINJ"][2]
     @test injection.rate_type == :GAS
     @test injection.datum_depth ≈ 304.8

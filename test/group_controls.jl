@@ -163,3 +163,18 @@ end
         @test only(extra["WELPI"])[2] ≈ 2*0.158987294928/86400/6894.757293168 rtol = 1e-5
     end
 end
+
+@testset "ACTIONX numeric arguments preserve literal names" begin
+    data = Dict("RUNSPEC" => Dict("METRIC" => true))
+    function resolve(target, variable)
+        @test target == "FUEL"
+        @test variable == "GU_RATE"
+        return 43200.0
+    end
+    step = GeoEnergyIO.InputParser.parse_action_records(data, "GCONINJE",
+        ["'FUEL', GAS, RATE, 'GU_RATE', 6*, 'GULF'"]; resolve)
+    record = only(step["GCONINJE"])
+    @test record[1] == "FUEL"
+    @test record[4] ≈ 0.5
+    @test record[11] == "GULF"
+end

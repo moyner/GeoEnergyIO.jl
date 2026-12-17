@@ -80,3 +80,17 @@ MULTIPLY
         @test grid["TRANX"][1, 1, 1] > 0
     end
 end
+
+@testset "Whole-name deck selectors" begin
+    wells = Dict(name => nothing for name in ("P1", "AP1", "P.1", "P+1", "P10", "P"))
+    function selected(pattern)
+        records = IP.parse_defaulted_group_well(IOBuffer("'$pattern' /\n/\n"), [""], wells)
+        return sort!(only.(records))
+    end
+    @test selected("P?") == ["P1"]
+    @test selected("P.*") == ["P.1"]
+    @test selected("P+*") == ["P+1"]
+    @test selected("P**") == ["P", "P+1", "P.1", "P1", "P10"]
+    @test selected("*P1") == ["AP1", "P1"]
+    @test isempty(selected("X*"))
+end

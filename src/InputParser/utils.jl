@@ -59,18 +59,43 @@ function keyword_start(line)
     end
 end
 
+# Eclipse selectors are whole names. Only '*' and '?' have special meaning.
+# Track matching prefixes to avoid backtracking on repeated stars.
+function matches_deck_name(pattern, name)
+    name = String(name)
+    any(in(('*', '?')), pattern) || return pattern == name
+    chars = collect(name)
+    matches = falses(length(chars) + 1)
+    matches[1] = true
+    for p in pattern
+        if p == '*'
+            for i in eachindex(chars)
+                matches[i+1] |= matches[i]
+            end
+        else
+            for i in reverse(eachindex(chars))
+                matches[i+1] = matches[i] && (p == '?' || p == chars[i])
+            end
+            matches[1] = false
+        end
+    end
+    return last(matches)
+end
+
+# Ordinary records have no late-bound numeric fields.
+numeric_resolver(f) = nothing
+
 function parse_defaulted_group_well(f, defaults, wells, namepos = 1)
     out = []
     line = read_record(f)
     while length(line) > 0
         allow_wildcard = fill(true, length(defaults))
-        allow_wildcard[1] = false
-        parsed = parse_defaulted_line(line, defaults, allow_wildcard = allow_wildcard)
+        allow_wildcard[namepos] = false
+        parsed = parse_defaulted_line(line, defaults; allow_wildcard, resolve = numeric_resolver(f))
         name = parsed[namepos]
         if occursin('*', name) || occursin('?', name)
-            re = Regex(replace(name, "*" => ".*", "?" => "."))
             for wname in keys(wells)
-                if occursin(re, wname)
+                if matches_deck_name(name, wname)
                     replaced_parsed = copy(parsed)
                     replaced_parsed[namepos] = wname
                     push!(out, replaced_parsed)
@@ -88,7 +113,7 @@ function parse_defaulted_group(f, defaults; kwarg...)
     out = []
     line = read_record(f)
     while length(line) > 0
-        parsed = parse_defaulted_line(line, defaults; kwarg...)
+        parsed = parse_defaulted_line(line, defaults; resolve = numeric_resolver(f), kwarg...)
         push!(out, parsed)
         line = read_record(f)
     end
@@ -99,7 +124,7 @@ function parse_defaulted_line(lines::String, defaults; kwarg...)
     return parse_defaulted_line([lines], defaults; kwarg...)
 end
 
-function parse_defaulted_line(lines, defaults; required_num = 0, keyword = "", allow_wildcard = missing)
+function parse_defaulted_line(lines, defaults; required_num = 0, keyword = "", allow_wildcard = missing, resolve = nothing)
     out = similar(defaults, 0)
     sizehint!(out, length(defaults))
     pos = 1
@@ -133,6 +158,9 @@ function parse_defaulted_line(lines, defaults; required_num = 0, keyword = "", a
             else
                 if default isa String
                     converted = strip(s, [' ', '\''])
+                elseif !isnothing(resolve) && occursin(r"^[FWG]U\w+$", s)
+                    # Resolve in deck units, before keyword-specific conversions.
+                    converted = convert(typeof(default), resolve(first(out), s))
                 else
                     T = typeof(default)
                     converted = Parsers.tryparse(T, s)

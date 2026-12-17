@@ -75,12 +75,26 @@ function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:ENDACTIO})
     throw(ArgumentError("ENDACTIO without ACTIONX."))
 end
 
-"""Parse resolved ACTIONX records with the same defaults and units as ordinary schedule records."""
-function parse_action_records(outer_data, key, records)
+struct ActionRecordInput{F}
+    input::IOBuffer
+    resolve::F
+end
+
+read_record(f::ActionRecordInput) = read_record(f.input)
+numeric_resolver(f::ActionRecordInput) = f.resolve
+
+"""
+    parse_action_records(data, key, records; resolve = nothing)
+
+Apply ordinary schedule defaults and units. For numeric fields containing a
+UDQ, `resolve(target, variable)` must return the value in deck units. String
+fields, including group names and reinjection sources, are always literal.
+"""
+function parse_action_records(outer_data, key, records; resolve = nothing)
     units = (from = DeckUnitSystem(current_unit_system(outer_data)), to = DeckUnitSystem(:si))
     cfg = ParserVerbosityConfig(silent = true)
     input = IOBuffer(join(records, " /\n") * " /\n/\n")
     step = OrderedDict{String, Any}()
-    parse_keyword!(step, outer_data, units, cfg, input, Val(Symbol(key)))
+    parse_keyword!(step, outer_data, units, cfg, ActionRecordInput(input, resolve), Val(Symbol(key)))
     return step
 end

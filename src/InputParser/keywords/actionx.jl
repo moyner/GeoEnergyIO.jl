@@ -1,7 +1,33 @@
+# Division and unit names can contain '/'. The final unquoted slash
+# terminates a UDQ record, optionally followed by descriptive text.
+function read_udq_record(f)
+    lines = String[]
+    while !eof(f)
+        line = readline(f)
+        comment = find_unquoted(line, "--")
+        isnothing(comment) || (line = line[1:prevind(line, comment)])
+        quoted = false
+        delimiter = nothing
+        for i in eachindex(line)
+            if line[i] == '\''
+                quoted = !quoted
+            elseif line[i] == '/' && !quoted
+                delimiter = i
+            end
+        end
+        if !isnothing(delimiter)
+            line = line[1:prevind(line, delimiter)]
+        end
+        isempty(strip(line)) || push!(lines, strip(line))
+        isnothing(delimiter) || break
+    end
+    return lines
+end
+
 function parse_keyword!(data, outer_data, units, cfg, f, ::Val{:UDQ})
     records = get!(data, "UDQ", String[])
     while true
-        record = read_record(f)
+        record = read_udq_record(f)
         isempty(record) && break
         push!(records, strip(join(record, " ")))
     end

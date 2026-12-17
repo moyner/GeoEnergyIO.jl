@@ -129,6 +129,7 @@ end
         step = parse_block("""
         UDQ
         ASSIGN FU_MAX 500 /
+        DEFINE WU_INV 1/(WWCT 'P*') /
         /
         ACTIONX
         'REDUCE' 3 0.25 /
@@ -149,7 +150,7 @@ end
         ENDACTIO
         """)
         @test !haskey(step, "WELOPEN") && !haskey(step, "WELTARG")
-        @test step["UDQ"] == ["ASSIGN FU_MAX 500"]
+        @test step["UDQ"] == ["ASSIGN FU_MAX 500", "DEFINE WU_INV 1/(WWCT 'P*')"]
         a, b = step["ACTIONX"]
         @test (a.name, a.count, a.wait) == ("REDUCE", 3, 21600.0)
         @test (b.count, b.wait) == (1, 0.0)
